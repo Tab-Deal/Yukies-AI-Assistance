@@ -148,6 +148,15 @@ def _build_welcome_message(lang: str, full_name: str, is_logged_in: bool) -> str
 
 @app.get("/api/health")
 async def health_check():
+    recipients = [
+        e.strip()
+        for e in [
+            settings.SUPPORT_EMAIL_PRIMARY,
+            settings.SUPPORT_EMAIL_SECONDARY,
+            getattr(settings, "SUPPORT_EMAIL_TERTIARY", ""),
+        ]
+        if e and e.strip()
+    ]
     return {
         "status": "ok",
         "store": settings.STORE_NAME,
@@ -155,6 +164,8 @@ async def health_check():
         "theme": "Shopify Dawn 7.0",
         "gemini_model": settings.GEMINI_MODEL,
         "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "smtp_configured": bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD),
+        "support_recipients": recipients,
         "compliance": ["EU-GDPR", "AT-DSG", "EU-Cosmetics-Claims-09_formulierungen"],
     }
 
@@ -467,8 +478,13 @@ async def send_customer_message(
                         "conversation_id": conversation.id,
                         "reason": conversation.escalation_reason,
                         "notified": [
-                            settings.SUPPORT_EMAIL_PRIMARY,
-                            settings.SUPPORT_EMAIL_SECONDARY,
+                            e.strip()
+                            for e in [
+                                settings.SUPPORT_EMAIL_PRIMARY,
+                                settings.SUPPORT_EMAIL_SECONDARY,
+                                getattr(settings, "SUPPORT_EMAIL_TERTIARY", ""),
+                            ]
+                            if e and e.strip()
                         ],
                     },
                     ensure_ascii=False,

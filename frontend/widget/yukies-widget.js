@@ -516,8 +516,8 @@ class YukiesChatWidget extends HTMLElement {
     try {
       const isShopifyStore =
         typeof window.Shopify !== "undefined" ||
-        window.location.hostname.includes("yukies") ||
-        window.location.hostname.includes("myshopify.com");
+        window.location.hostname === "yukies.at" ||
+        window.location.hostname.endsWith(".myshopify.com");
 
       if (!isShopifyStore) return;
 

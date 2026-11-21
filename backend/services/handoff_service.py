@@ -79,7 +79,15 @@ class HandoffNotificationService:
         summary: str,
         transcript_lines: list[str],
     ) -> dict:
-        recipients = [settings.SUPPORT_EMAIL_PRIMARY, settings.SUPPORT_EMAIL_SECONDARY]
+        recipients = [
+            e.strip()
+            for e in [
+                settings.SUPPORT_EMAIL_PRIMARY,
+                settings.SUPPORT_EMAIL_SECONDARY,
+                getattr(settings, "SUPPORT_EMAIL_TERTIARY", ""),
+            ]
+            if e and e.strip()
+        ]
         contact_label = customer_email or "keine E-Mail hinterlegt (Gast ohne E-Mail) – Rückmeldung nur über den Live-Chat möglich"
         subject = f"[YUKIES Chat-Übergabe] {customer_name} ({customer_email or 'ohne E-Mail'}) – {reason}"
         body = (

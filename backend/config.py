@@ -34,8 +34,9 @@ class Settings(BaseSettings):
     SHOPIFY_API_VERSION: str = "2026-10"
 
     # Human Handoff & Escalation (Silvia Ragucci & Barbara Bischof-Fünfrock)
-    SUPPORT_EMAIL_PRIMARY: str = "office@bacciorganics.com"
-    SUPPORT_EMAIL_SECONDARY: str = "office@yukies.at"
+    SUPPORT_EMAIL_PRIMARY: str = "bacciorganics@gmail.com"
+    SUPPORT_EMAIL_SECONDARY: str = "office@bacciorganics.com"
+    SUPPORT_EMAIL_TERTIARY: str = "office@yukies.at"
     SUPPORT_AGENTS: str = "Silvia Ragucci,Barbara Bischof-Fünfrock"
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
