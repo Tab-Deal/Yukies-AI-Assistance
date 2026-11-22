@@ -200,6 +200,9 @@ class YukiesChatWidget extends HTMLElement {
     this.isInline = this.getAttribute("mode") === "inline";
     if (this.isInline) this.isOpen = true;
 
+    // Mobile Viewport resilience & visualViewport tracking (iOS Safari / Android)
+    this.setupVisualViewportListener();
+
     // 5-second proactive greeting popup for visitors
     if (!this.isInline && !this.isOpen && !sessionStorage.getItem("yukies_proactive_dismissed")) {
       this.proactiveTimer = setTimeout(() => {
@@ -217,6 +220,7 @@ class YukiesChatWidget extends HTMLElement {
       this.connectWebSocket(this.session.conversation_id);
     }
 
+    this._syncBodyScrollLock();
     this.render();
     this.bindEvents();
 
@@ -241,6 +245,81 @@ class YukiesChatWidget extends HTMLElement {
     if (this.ws) {
       this.ws.close();
       this.ws = null;
+    }
+    if (this._vvListenerAttached && typeof window !== "undefined" && window.visualViewport && this._onViewportChange) {
+      window.visualViewport.removeEventListener("resize", this._onViewportChange);
+      window.visualViewport.removeEventListener("scroll", this._onViewportChange);
+      this._vvListenerAttached = false;
+    }
+    if (typeof document !== "undefined") {
+      document.body.style.overflow = "";
+      document.body.style.touchAction = "";
+    }
+  }
+
+  isPDPPage() {
+    try {
+      if (this.hasAttribute("pdp") || this.hasAttribute("sticky-offset")) return true;
+      if (typeof window === "undefined") return false;
+      const path = (window.location && window.location.pathname) || "";
+      if (path.includes("/products/")) return true;
+      if (typeof document !== "undefined") {
+        if (
+          document.querySelector(
+            "[data-sticky-atc], .sticky-atc, .sticky-cart, .product-form--sticky, #sticky-atc, [class*='sticky-cart'], [class*='sticky-add-to-cart'], [class*='sticky-atc'], .shopify-payment-button, form[action*='/cart/add']"
+          )
+        ) {
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  _syncBodyScrollLock() {
+    try {
+      if (typeof document === "undefined" || typeof window === "undefined") return;
+      if (this.isOpen && !this.isInline && window.innerWidth <= 680) {
+        document.body.style.overflow = "hidden";
+        document.body.style.touchAction = "none";
+      } else {
+        document.body.style.overflow = "";
+        document.body.style.touchAction = "";
+      }
+    } catch (e) {}
+  }
+
+  setupVisualViewportListener() {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    if (this._vvListenerAttached) return;
+    this._vvListenerAttached = true;
+
+    this._onViewportChange = () => {
+      if (!this.isOpen || this.isInline) return;
+      if (window.innerWidth > 680) {
+        this._resetVisualViewportStyles();
+        return;
+      }
+
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const drawer = this.shadowRoot ? this.shadowRoot.querySelector(".yukies-drawer") : null;
+      if (drawer) {
+        drawer.style.height = `${vv.height}px`;
+        drawer.style.top = `${vv.offsetTop}px`;
+        this.scrollToBottom();
+      }
+    };
+
+    window.visualViewport.addEventListener("resize", this._onViewportChange);
+    window.visualViewport.addEventListener("scroll", this._onViewportChange);
+  }
+
+  _resetVisualViewportStyles() {
+    const drawer = this.shadowRoot ? this.shadowRoot.querySelector(".yukies-drawer") : null;
+    if (drawer) {
+      drawer.style.height = "";
+      drawer.style.top = "";
     }
   }
 
@@ -577,16 +656,21 @@ class YukiesChatWidget extends HTMLElement {
         clearTimeout(this.proactiveTimer);
         this.proactiveTimer = null;
       }
+    } else {
+      this._resetVisualViewportStyles();
     }
+    this._syncBodyScrollLock();
     this.savePersistentState();
     this.render();
     this.bindEvents();
     if (this.isOpen) {
       this.scrollToBottom();
-      setTimeout(() => {
-        const input = this.shadowRoot.getElementById("yukies-chat-input");
-        if (input) input.focus();
-      }, 150);
+      if (typeof window !== "undefined" && window.innerWidth > 680) {
+        setTimeout(() => {
+          const input = this.shadowRoot.getElementById("yukies-chat-input");
+          if (input) input.focus();
+        }, 150);
+      }
     }
   }
 
@@ -712,6 +796,7 @@ class YukiesChatWidget extends HTMLElement {
     const t = UI_STRINGS[this.lang] || UI_STRINGS.de;
     const isIdentified = Boolean(this.session && this.session.user_id);
     const isCustomer = Boolean(this.session && this.session.is_logged_in_shopify);
+    const isPdp = this.isPDPPage();
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -796,7 +881,7 @@ class YukiesChatWidget extends HTMLElement {
           cursor: pointer;
           box-shadow: var(--shadow-pill);
           padding: 0;
-          transition: transform var(--motion-normal), box-shadow var(--motion-normal), background var(--motion-normal), border-color var(--motion-normal);
+          transition: transform var(--motion-normal), box-shadow var(--motion-normal), background var(--motion-normal), border-color var(--motion-normal), bottom var(--motion-normal);
         }
         .yukies-launcher-bubble:hover {
           transform: translateY(-2px) scale(1.04);
@@ -863,7 +948,7 @@ class YukiesChatWidget extends HTMLElement {
           display: flex;
           flex-direction: column;
           animation: yk-popup-bounce 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-          transition: transform var(--motion-normal), box-shadow var(--motion-normal);
+          transition: transform var(--motion-normal), box-shadow var(--motion-normal), bottom var(--motion-normal);
         }
         .yukies-proactive-popup:hover {
           transform: translateY(-2px);
@@ -960,24 +1045,79 @@ class YukiesChatWidget extends HTMLElement {
         }
 
         @media (max-width: 680px) {
+          /* Mobile Launcher: compact & elevated above safe-area */
+          .yukies-launcher-bubble {
+            width: 52px;
+            height: 52px;
+            ${this.position === "bottom-left" ? "left: 16px;" : "right: 16px;"}
+            bottom: var(--yukies-launcher-bottom, max(20px, calc(14px + env(safe-area-inset-bottom))));
+          }
+          /* Elevated on PDP above Shopify Sticky Add to Cart Bar */
+          .yukies-launcher-bubble.is-pdp {
+            bottom: var(--yukies-launcher-bottom-pdp, max(84px, calc(76px + env(safe-area-inset-bottom))));
+          }
+          .yukies-launcher-mascot {
+            width: 32px;
+            height: 32px;
+          }
+          .yukies-proactive-popup {
+            ${this.position === "bottom-left" ? "left: 16px;" : "right: 16px;"}
+            bottom: max(80px, calc(72px + env(safe-area-inset-bottom)));
+            max-width: calc(100vw - 32px);
+          }
+          .yukies-proactive-popup.is-pdp {
+            bottom: max(144px, calc(136px + env(safe-area-inset-bottom)));
+          }
+
+          /* Fullscreen Mobile Drawer with 100dvh & complete z-index isolation */
           .yukies-drawer {
             ${
               this.isInline
                 ? ""
                 : `
+              position: fixed;
               top: 0;
-              bottom: 0;
               left: 0;
               right: 0;
+              bottom: 0;
               width: 100vw;
               max-width: 100vw;
-              height: 100vh;
-              max-height: 100vh;
-              border-radius: 20px 20px 0 0;
+              height: 100dvh;
+              max-height: 100dvh;
+              border-radius: 0;
               border: none;
-              z-index: 450;
+              z-index: 2147483647;
+              display: ${this.isOpen ? "flex" : "none"};
+              flex-direction: column;
+              overflow: hidden;
             `
             }
+          }
+          .yukies-header {
+            padding-top: max(12px, calc(8px + env(safe-area-inset-top)));
+            flex-shrink: 0;
+          }
+          .yukies-messages {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+          }
+          .yukies-prechat-wrap {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            padding: 20px 16px;
+          }
+          .yukies-footer {
+            flex-shrink: 0;
+            padding-bottom: max(12px, calc(10px + env(safe-area-inset-bottom)));
+          }
+          /* 16px font-size prevents iOS Safari automatic viewport zoom-in */
+          .yukies-input-box,
+          .yukies-form-group input {
+            font-size: 16px !important;
           }
         }
 
@@ -1528,7 +1668,7 @@ class YukiesChatWidget extends HTMLElement {
       ${
         this.showProactive && !this.isOpen && !this.isInline
           ? `
-        <div class="yukies-proactive-popup" id="yk-proactive-popup" role="status">
+        <div class="yukies-proactive-popup ${isPdp ? "is-pdp" : ""}" id="yk-proactive-popup" role="status">
           <button class="yukies-proactive-close" id="yk-proactive-close" title="${this.escapeHtml(t.closeBtn)}" aria-label="${this.escapeHtml(t.closeBtn)}">&times;</button>
           <div class="yukies-proactive-content">
             <img src="${YUKIES_MASCOT_DATA_URI}" class="yukies-proactive-avatar" alt="YUKIES" />
@@ -1540,7 +1680,7 @@ class YukiesChatWidget extends HTMLElement {
       }
 
       <!-- Floating Circular Launcher Button (Only Logo) -->
-      <button class="yukies-launcher-bubble" id="yk-launcher" aria-label="YUKIES Chat" title="YUKIES">
+      <button class="yukies-launcher-bubble ${isPdp ? "is-pdp" : ""}" id="yk-launcher" aria-label="YUKIES Chat" title="YUKIES">
         <img src="${YUKIES_MASCOT_DATA_URI}" class="yukies-launcher-mascot" alt="YUKIES" />
         <span class="yukies-pulse-dot"></span>
         ${this.unreadCount > 0 ? `<span class="yukies-unread-badge">${this.unreadCount}</span>` : ""}
