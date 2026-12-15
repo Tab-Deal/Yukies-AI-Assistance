@@ -47,9 +47,13 @@ const UI_STRINGS = {
     guestBadge: "Gast:",
     newChatBtn: "Neuer Chat",
     closeBtn: "Schließen",
+    instantWelcome:
+      "Hallo! Herzlich willkommen bei YUKIES. Ich berate dich gerne zu unserer in Wien handgefertigten Naturkosmetik für Babys, Kinder und Mamas, zu unseren Weihnachtsangeboten sowie zu Versand und Bestellungen. Wie kann ich dir heute helfen?",
+    privacyHint:
+      "KI-Assistent in Trainingsphase · Mit dem Absenden akzeptierst du die Datenschutzhinweise (DSGVO/DSG, 6 Monate Speicherung).",
     quickPrompts: [
-      "Welche Pflege empfiehlst du für die Schwangerschaft?",
-      "Warum ist mein Sugar Scrub braun geworden?",
+      "Welche Weihnachtsangebote gibt es aktuell?",
+      "Welche Pflege empfiehlst du für Mamas & Schwangerschaft?",
       "Welche Produkte eignen sich ab der Geburt?",
       "Wie hoch sind die Versandkosten?",
     ],
@@ -84,9 +88,13 @@ const UI_STRINGS = {
     guestBadge: "Guest:",
     newChatBtn: "New Chat",
     closeBtn: "Close",
+    instantWelcome:
+      "Hello! Welcome to YUKIES. I am happy to advise you on our handmade natural cosmetics from Vienna for babies, children, and mothers, our Christmas offers, as well as shipping and orders. How can I help you today?",
+    privacyHint:
+      "AI advisor in training · By sending a message, you accept our Privacy Policy (GDPR/DSG, 6-month retention).",
     quickPrompts: [
-      "What do you recommend during pregnancy?",
-      "Why did my Sugar Scrub turn brown?",
+      "What are your current Christmas offers?",
+      "What do you recommend for moms & pregnancy?",
       "Which baby products can be used from birth?",
       "What are the shipping costs?",
     ],
@@ -122,10 +130,15 @@ const UI_STRINGS = {
     guestBadge: "Invitée :",
     newChatBtn: "Nouveau chat",
     closeBtn: "Fermer",
+    instantWelcome:
+      "Bonjour ! Bienvenue chez YUKIES. Je vous conseille avec plaisir sur nos cosmétiques naturels faits à la main à Vienne pour bébés, enfants et mamans, nos offres de Noël ainsi que la livraison. Comment puis-je vous aider ?",
+    privacyHint:
+      "Conseiller IA en apprentissage · En envoyant un message, vous acceptez la politique de confidentialité (RGPD, 6 mois).",
     quickPrompts: [
-      "Quels soins pour la grossesse et l'allaitement ?",
+      "Quelles sont vos offres de Noël actuelles ?",
+      "Quels soins pour les mamans et la grossesse ?",
       "Quels produits pour bébé dès la naissance ?",
-      "Quels sont les délais de livraison ?",
+      "Quels sont les frais de livraison ?",
     ],
     aiTyping: "La conseillère YUKIES répond...",
   },
@@ -158,8 +171,13 @@ const UI_STRINGS = {
     guestBadge: "Ospite:",
     newChatBtn: "Nuova chat",
     closeBtn: "Chiudi",
+    instantWelcome:
+      "Ciao! Benvenuto/a da YUKIES. Ti consiglio con piacere sui nostri cosmetici naturali fatti a mano a Vienna per neonati, bambini e mamme, sulle offerte di Natale e sulle spedizioni. Come posso aiutarti oggi?",
+    privacyHint:
+      "Assistente IA in addestramento · Inviando un messaggio accetti la Privacy Policy (GDPR, conservazione 6 mesi).",
     quickPrompts: [
-      "Quali prodotti consigliate in gravidanza?",
+      "Quali sono le offerte di Natale attuali?",
+      "Quali prodotti consigliate per mamme e gravidanza?",
       "Quali prodotti per neonati dalla nascita?",
       "A quanto ammontano i costi di spedizione?",
     ],
@@ -214,22 +232,17 @@ class YukiesChatWidget extends HTMLElement {
       }, 5000);
     }
 
-    // If persistent session is stored, hydrate immediately
+    // If persistent session is stored, hydrate locally (NO background /api/chat/session calls on page load)
     if (this.state.session && this.state.session.user_id) {
       this.session = this.state.session;
-      this.connectWebSocket(this.session.conversation_id);
+      if (this.isOpen || this.isInline) {
+        this.connectWebSocket(this.session.conversation_id);
+      }
     }
 
     this._syncBodyScrollLock();
     this.render();
     this.bindEvents();
-
-    // Verify session or auto-initialize if Shopify customer is logged in
-    this.ensureSession().then(() => {
-      this.render();
-      this.bindEvents();
-      this.scrollToBottom();
-    });
 
     // Listen for customer auth changes
     window.addEventListener("yukies-customer-changed", () => {
@@ -388,11 +401,10 @@ class YukiesChatWidget extends HTMLElement {
 
   async handleCustomerIdentityChange() {
     const cust = window.YukiesCustomer;
-    // If logged-in customer changed or logged out
+    // If logged-in customer changed or logged out, reset stale local session lazily
     if (cust && cust.id) {
-      if (!this.session || this.session.shopify_customer_id !== String(cust.id)) {
+      if (this.session && this.session.shopify_customer_id !== String(cust.id)) {
         this.clearPersistentState();
-        await this.ensureSession();
       }
     } else {
       // Switched to guest mode
@@ -405,10 +417,16 @@ class YukiesChatWidget extends HTMLElement {
   }
 
   // ---------------------------------------------------------------------------
-  // Backend Session Initialization
+  // Lazy Backend Session Initialization (Created ONLY on first user message)
   // ---------------------------------------------------------------------------
 
   async ensureSession() {
+    // Reuse active local session without hitting /api/chat/session redundantly
+    if (this.session && this.session.user_id && this.session.conversation_id) {
+      this.connectWebSocket(this.session.conversation_id);
+      return true;
+    }
+
     const cust = window.YukiesCustomer;
     const isCustomerLoggedIn = Boolean(cust && cust.id && cust.email);
 
@@ -419,21 +437,22 @@ class YukiesChatWidget extends HTMLElement {
         email: cust.email,
         gdpr_consent: true,
         language: this.lang,
-        conversation_id: this.session ? this.session.conversation_id : null,
+        conversation_id: null,
       });
-    } else if (this.session && this.session.user_id && this.session.full_name) {
-      // Resume existing guest session (guests no longer submit an email,
-      // so the locally cached user_id is the resume key)
+    } else {
+      // Frictionless guest start (affirmative action by sending first message / tapping prompt)
+      const t = UI_STRINGS[this.lang] || UI_STRINGS.de;
       await this.initBackendSession({
         shopify_customer_id: null,
-        user_id: this.session.user_id,
-        full_name: this.session.full_name,
-        email: this.session.email || null,
+        full_name: "Gast",
+        email: null,
         gdpr_consent: true,
+        consent_text: t.privacyHint || t.consentLabel,
         language: this.lang,
-        conversation_id: this.session.conversation_id,
+        conversation_id: null,
       });
     }
+    return Boolean(this.session && this.session.user_id && this.session.conversation_id);
   }
 
   async initBackendSession(payload) {
@@ -523,25 +542,47 @@ class YukiesChatWidget extends HTMLElement {
   // ---------------------------------------------------------------------------
 
   async sendMessage(text) {
-    if (!text || !text.trim() || !this.session || this.isSending) return;
+    if (!text || !text.trim() || this.isSending) return;
     const cleanText = text.trim();
     this.isSending = true;
 
     const tempId = "temp-" + Date.now();
-    this.session.messages.push({
+    const pendingCustomerMsg = {
       id: tempId,
       sender_type: "customer",
-      sender_name: this.session.full_name,
+      sender_name: (this.session && this.session.full_name) || (window.YukiesCustomer && window.YukiesCustomer.full_name) || "Gast",
       content: cleanText,
       referenced_products: [],
       created_at: new Date().toISOString(),
-    });
-    this.savePersistentState();
+    };
+
+    if (this.session) {
+      this.session.messages.push(pendingCustomerMsg);
+      this.savePersistentState();
+    } else {
+      this._pendingMessage = pendingCustomerMsg;
+    }
+
     this.render();
     this.bindEvents();
     this.scrollToBottom();
 
     try {
+      // Lazily initialize backend session ONLY when the user sends their first message
+      if (!this.session || !this.session.user_id || !this.session.conversation_id) {
+        const ready = await this.ensureSession();
+        if (!ready || !this.session) {
+          this._pendingMessage = null;
+          return;
+        }
+        this._pendingMessage = null;
+        this.session.messages.push(pendingCustomerMsg);
+        this.savePersistentState();
+        this.render();
+        this.bindEvents();
+        this.scrollToBottom();
+      }
+
       const res = await fetch(`${this.apiBase}/api/chat/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -581,6 +622,7 @@ class YukiesChatWidget extends HTMLElement {
     } catch (err) {
       console.error("YUKIES sendMessage error:", err);
     } finally {
+      this._pendingMessage = null;
       this.isSending = false;
       this.render();
       this.bindEvents();
@@ -664,6 +706,9 @@ class YukiesChatWidget extends HTMLElement {
     this.render();
     this.bindEvents();
     if (this.isOpen) {
+      if (this.session && this.session.conversation_id) {
+        this.connectWebSocket(this.session.conversation_id);
+      }
       this.scrollToBottom();
       if (typeof window !== "undefined" && window.innerWidth > 680) {
         setTimeout(() => {
@@ -1110,9 +1155,13 @@ class YukiesChatWidget extends HTMLElement {
             overscroll-behavior: contain;
             padding: 20px 16px;
           }
+          .yukies-footer-wrap {
+            flex-shrink: 0;
+            padding-bottom: max(6px, env(safe-area-inset-bottom));
+          }
           .yukies-footer {
             flex-shrink: 0;
-            padding-bottom: max(12px, calc(10px + env(safe-area-inset-bottom)));
+            padding-bottom: 6px;
           }
           /* 16px font-size prevents iOS Safari automatic viewport zoom-in */
           .yukies-input-box,
@@ -1519,13 +1568,24 @@ class YukiesChatWidget extends HTMLElement {
         /* ------------------------------------------------------------- */
         /* Chat Input Footer (Sticky Control Pill pattern)               */
         /* ------------------------------------------------------------- */
-        .yukies-footer {
-          padding: 12px 14px;
+        .yukies-footer-wrap {
           background: var(--card);
           border-top: 1px solid var(--border);
+          flex-shrink: 0;
+        }
+        .yukies-footer {
+          padding: 10px 14px 6px 14px;
+          background: var(--card);
           display: flex;
           gap: 8px;
           align-items: center;
+        }
+        .yukies-privacy-hint {
+          padding: 0 14px 9px 14px;
+          font-size: 10px;
+          line-height: 1.35;
+          color: var(--muted-foreground);
+          text-align: center;
         }
         .yukies-input-box {
           flex: 1;
@@ -1723,11 +1783,16 @@ class YukiesChatWidget extends HTMLElement {
             <span>${isCustomer ? t.loggedInBadge : t.guestBadge} <strong>${this.escapeHtml(this.session.full_name)}</strong></span>
             <span class="yukies-user-id-code">DSGVO ID: ${this.escapeHtml(this.session.user_id.slice(0, 8))}</span>
           </div>
+        `
+            : ""
+        }
 
-          <div class="yukies-messages">
-            ${this.session.messages
-              .map(
-                (m) => `
+        <div class="yukies-messages">
+          ${
+            isIdentified
+              ? this.session.messages
+                  .map(
+                    (m) => `
               <div class="yukies-bubble ${this.escapeHtml(m.sender_type)}">
                 ${
                   m.sender_type === "human_agent"
@@ -1738,27 +1803,39 @@ class YukiesChatWidget extends HTMLElement {
                 ${this.renderProductCards(m, t)}
               </div>
             `
-              )
-              .join("")}
-
-            ${
-              this.session.messages.length <= 1
-                ? `
-              <div class="yukies-quick-prompts">
-                ${t.quickPrompts
-                  .map(
-                    (qp) =>
-                      `<button class="yukies-quick-chip" data-prompt="${this.escapeHtml(qp)}">${this.escapeHtml(qp)}</button>`
                   )
-                  .join("")}
+                  .join("")
+              : `
+              <div class="yukies-bubble ai">
+                <div>${this.escapeHtml(t.instantWelcome)}</div>
               </div>
+              ${
+                this._pendingMessage
+                  ? `<div class="yukies-bubble customer"><div>${this.escapeHtml(this._pendingMessage.content)}</div></div>`
+                  : ""
+              }
             `
-                : ""
-            }
+          }
 
-            ${this.isSending ? `<div class="yukies-bubble system">${this.escapeHtml(t.aiTyping)}</div>` : ""}
-          </div>
+          ${
+            (!isIdentified && !this._pendingMessage) || (isIdentified && this.session.messages.length <= 1)
+              ? `
+            <div class="yukies-quick-prompts">
+              ${t.quickPrompts
+                .map(
+                  (qp) =>
+                    `<button class="yukies-quick-chip" data-prompt="${this.escapeHtml(qp)}">${this.escapeHtml(qp)}</button>`
+                )
+                .join("")}
+            </div>
+          `
+              : ""
+          }
 
+          ${this.isSending ? `<div class="yukies-bubble system">${this.escapeHtml(t.aiTyping)}</div>` : ""}
+        </div>
+
+        <div class="yukies-footer-wrap">
           <form class="yukies-footer" id="yk-chat-form">
             <input
               type="text"
@@ -1772,28 +1849,8 @@ class YukiesChatWidget extends HTMLElement {
               ${this.escapeHtml(t.sendBtn)}
             </button>
           </form>
-        `
-            : `
-          <form class="yukies-prechat-wrap" id="yk-prechat-form">
-            <h3>${this.escapeHtml(t.prechatTitle)}</h3>
-            <p>${this.escapeHtml(t.prechatIntro)}</p>
-
-            <div class="yukies-form-group">
-              <label for="yk-input-name">${this.escapeHtml(t.nameLabel)}</label>
-              <input type="text" id="yk-input-name" required placeholder="${this.escapeHtml(t.namePlaceholder)}" />
-            </div>
-
-            <p class="yukies-training-notice">${this.escapeHtml(t.trainingNotice)}</p>
-
-            <label class="yukies-consent-row">
-              <input type="checkbox" id="yk-input-consent" required />
-              <span>${this.escapeHtml(t.consentLabel)}</span>
-            </label>
-
-            <button type="submit" class="yukies-start-btn">${this.escapeHtml(t.startBtn)}</button>
-          </form>
-        `
-        }
+          <div class="yukies-privacy-hint">${this.escapeHtml(t.privacyHint)}</div>
+        </div>
       </div>
     `;
   }
@@ -1831,10 +1888,6 @@ class YukiesChatWidget extends HTMLElement {
       newChatBtn.onclick = () => {
         if (confirm("Möchtest du eine neue Beratung starten? Der bisherige Chatverlauf wird archiviert.")) {
           this.clearPersistentState();
-          this.ensureSession().then(() => {
-            this.render();
-            this.bindEvents();
-          });
         }
       };
     }

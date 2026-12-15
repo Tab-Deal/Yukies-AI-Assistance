@@ -120,7 +120,9 @@ def _serialize_message(msg: Message) -> MessageItemSchema:
 
 
 def _build_welcome_message(lang: str, full_name: str, is_logged_in: bool) -> str:
-    first_name = full_name.strip().split()[0] if full_name.strip() else ""
+    raw_first = full_name.strip().split()[0] if full_name.strip() else ""
+    generic_names = {"gast", "guest", "invitée", "invitee", "ospite", "kundin", "customer"}
+    first_name = "" if raw_first.lower() in generic_names else raw_first
     if lang == "en":
         greeting = f"Hello {first_name}," if first_name else "Hello,"
         return (
@@ -136,7 +138,7 @@ def _build_welcome_message(lang: str, full_name: str, is_logged_in: bool) -> str
     if lang == "it":
         greeting = f"Ciao {first_name}," if first_name else "Ciao,"
         return (
-            f"{greeting} benvenuta da YUKIES. Sono il tuo assistente per la nostra cosmesi naturale fatta a mano a Vienna. "
+            f"{greeting} benvenuto/a da YUKIES. Sono il tuo assistente per la nostra cosmesi naturale fatta a mano a Vienna. "
             "Come posso aiutarti oggi?"
         )
     greeting = f"Hallo {first_name}," if first_name else "Hallo,"
@@ -165,6 +167,7 @@ async def health_check():
         "gemini_model": settings.GEMINI_MODEL,
         "gemini_configured": bool(settings.GEMINI_API_KEY),
         "smtp_configured": bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD),
+        "database_persistent": "/app/data" in settings.DATABASE_URL or "postgresql" in settings.DATABASE_URL,
         "support_recipients": recipients,
         "compliance": ["EU-GDPR", "AT-DSG", "EU-Cosmetics-Claims-09_formulierungen"],
     }
@@ -239,32 +242,43 @@ async def initialize_or_resume_session(
             user.shopify_customer_id = payload.shopify_customer_id.strip()
             user.is_logged_in_shopify = True
 
-    # Log auditable DSG/GDPR Consent Record
-    consent = ConsentRecord(
-        user_id=user.id,
-        consent_version=settings.CONSENT_VERSION,
-        consent_text=payload.consent_text,
-        auth_source="shopify_login" if is_shopify_login else "guest_prechat_form",
-        newsletter_consent=payload.newsletter_consent,
-        ip_hash=_hash_ip(request),
+    # Log auditable DSG/GDPR Consent Record idempotently (avoid duplicate rows on page navigation)
+    auth_source = "shopify_login" if is_shopify_login else "guest_chat_start"
+    existing_consent_stmt = select(ConsentRecord).where(
+        ConsentRecord.user_id == user.id,
+        ConsentRecord.consent_version == settings.CONSENT_VERSION,
+        ConsentRecord.auth_source == auth_source,
     )
-    db.add(consent)
+    existing_consent = (await db.execute(existing_consent_stmt)).scalars().first()
 
-    db.add(
-        AuditLog(
-            actor=user.email or f"guest:{user.id[:8]}",
-            action="user_session_initialized",
-            target_user_id=user.id,
-            details_json=json.dumps(
-                {
-                    "auth_source": consent.auth_source,
-                    "consent_version": settings.CONSENT_VERSION,
-                    "language": payload.language,
-                    "newsletter_consent": payload.newsletter_consent,
-                }
-            ),
+    if existing_consent is None:
+        consent = ConsentRecord(
+            user_id=user.id,
+            consent_version=settings.CONSENT_VERSION,
+            consent_text=payload.consent_text,
+            auth_source=auth_source,
+            newsletter_consent=payload.newsletter_consent,
+            ip_hash=_hash_ip(request),
         )
-    )
+        db.add(consent)
+
+        db.add(
+            AuditLog(
+                actor=user.email or f"guest:{user.id[:8]}",
+                action="user_session_initialized",
+                target_user_id=user.id,
+                details_json=json.dumps(
+                    {
+                        "auth_source": auth_source,
+                        "consent_version": settings.CONSENT_VERSION,
+                        "language": payload.language,
+                        "newsletter_consent": payload.newsletter_consent,
+                    }
+                ),
+            )
+        )
+    elif payload.newsletter_consent and not existing_consent.newsletter_consent:
+        existing_consent.newsletter_consent = True
 
     # Find existing active conversation for this User ID or create a new one
     conversation: Conversation | None = None

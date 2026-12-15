@@ -460,3 +460,46 @@ async def test_christmas_campaign_dec15_updates_and_persian_handoff():
         assert persian_res["handover_triggered"] is True
         assert persian_res["status"] == "waiting_for_agent"
         assert "office@bacciorganics.com" in persian_res["reply_message"]["content"]
+
+
+@pytest.mark.asyncio
+async def test_idempotent_consent_and_frictionless_guest_session():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # 1. Frictionless guest session (no full_name needed, defaults to Gast)
+        first = (
+            await client.post(
+                "/api/chat/session",
+                json={
+                    "gdpr_consent": True,
+                    "language": "de",
+                },
+            )
+        ).json()
+        assert first["full_name"] == "Gast"
+        assert "Hallo Gast" not in first["welcome_message"]
+        assert first["welcome_message"].startswith("Hallo,")
+
+        # 2. Resume the same session 4 more times -> must NOT duplicate ConsentRecord
+        for _ in range(4):
+            resumed = await client.post(
+                "/api/chat/session",
+                json={
+                    "user_id": first["user_id"],
+                    "conversation_id": first["conversation_id"],
+                    "gdpr_consent": True,
+                    "language": "de",
+                },
+            )
+            assert resumed.status_code == 200
+
+        # Check admin detail to confirm exactly 1 consent record
+        admin_auth = ("yukies", "yukies-wien-2026")
+        detail = (
+            await client.get(
+                f"/api/admin/conversations/{first['conversation_id']}",
+                auth=admin_auth,
+            )
+        ).json()
+        assert len(detail["user"]["consents"]) == 1
+        assert detail["user"]["consents"][0]["auth_source"] == "guest_chat_start"

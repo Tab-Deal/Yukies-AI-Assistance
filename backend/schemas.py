@@ -37,7 +37,7 @@ class SessionInitRequest(BaseModel):
         default=None,
         description="Present when resuming a previously created guest session (guests no longer submit an email, so the locally cached user_id is the resume key).",
     )
-    full_name: str = Field(..., min_length=1, max_length=200)
+    full_name: str = Field(default="Gast", min_length=1, max_length=200)
     email: str | None = Field(
         default=None,
         pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
