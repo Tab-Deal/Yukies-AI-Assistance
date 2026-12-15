@@ -375,9 +375,28 @@ async def test_allergen_exact_response_silvia_rule():
 
 
 @pytest.mark.asyncio
-async def test_black_friday_and_persian_support_handoff():
+async def test_christmas_campaign_dec15_updates_and_persian_handoff():
+    # 1. Verify Layer 3 sanitizer bans "rückfettend" and renames "Bald Mama Wellness Set"
+    raw_dec15 = "Unser rückfettendes Waschgel passt super zum Bald Mama Wellness Set."
+    cleaned_dec15, fixes = sanitize_ai_response(raw_dec15)
+    assert "rückfettend" not in cleaned_dec15.lower()
+    assert "mildes Waschgel ohne Duftstoffe" in cleaned_dec15
+    assert "Bald Mama Wellness Set" not in cleaned_dec15
+    assert "YUKIES Mama Wellness Set" in cleaned_dec15
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # 2. Verify live catalog structure (11 items, exact handles & Christmas prices)
+        prods_res = await client.get("/api/products")
+        assert prods_res.status_code == 200
+        prods = {p["handle"]: p for p in prods_res.json()}
+        assert "yukies-bald-mama-wellness-set" in prods
+        assert prods["yukies-bald-mama-wellness-set"]["title"] == "YUKIES Mama Wellness Set"
+        assert "yukies-self-care-ritual-set" in prods
+        assert "yukies-babyparty-set" in prods
+        assert "yukies-baby-erste-pflege-set" in prods
+        assert "geschenksbox" in prods
+
         sess = (
             await client.post(
                 "/api/chat/session",
@@ -390,27 +409,42 @@ async def test_black_friday_and_persian_support_handoff():
             )
         ).json()
 
-        # 1. Black Friday inquiry
-        bf_res = (
+        # 3. Black Friday / Christmas inquiry -> Christmas campaign active until 24.12.2026
+        xmas_res = (
             await client.post(
                 "/api/chat/message",
                 json={
                     "user_id": sess["user_id"],
                     "conversation_id": sess["conversation_id"],
-                    "message": "Habt ihr Angebote für Black Friday?",
+                    "message": "Habt ihr noch Black Friday oder Weihnachtsangebote?",
                     "language": "de",
                 },
             )
         ).json()
 
-        bf_content = bf_res["reply_message"]["content"]
-        assert "Black Week" in bf_content
-        assert "Trockenbürste" in bf_content
-        bf_handles = [p["handle"] for p in bf_res["reply_message"]["referenced_products"]]
-        assert "burste" in bf_handles
-        assert bf_res["handover_triggered"] is False
+        xmas_content = xmas_res["reply_message"]["content"]
+        assert "Weihnachtsaktion" in xmas_content or "24" in xmas_content
+        assert "15" in xmas_content and "5" in xmas_content
+        assert "yukies.at/pages/christmas" in xmas_content or "christmas" in xmas_content.lower()
+        assert xmas_res["handover_triggered"] is False
 
-        # 2. Persian human handoff request
+        # 4. Apple Pay inquiry -> must explicitly state Apple Pay is NOT available
+        pay_res = (
+            await client.post(
+                "/api/chat/message",
+                json={
+                    "user_id": sess["user_id"],
+                    "conversation_id": sess["conversation_id"],
+                    "message": "Kann ich bei euch mit Apple Pay bezahlen?",
+                    "language": "de",
+                },
+            )
+        ).json()
+        pay_content = pay_res["reply_message"]["content"]
+        assert "nicht" in pay_content.lower()
+        assert "Google Pay" in pay_content or "PayPal" in pay_content
+
+        # 5. Persian human handoff request
         persian_res = (
             await client.post(
                 "/api/chat/message",

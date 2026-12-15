@@ -1,8 +1,7 @@
 # Produkte – Allgemein
 
 ## Sortiment
-Body Butter 180 g · Babyöl 150 ml · Sugar Scrub Rose Vanilla 200 g · Tummy Stick 20 g · Mild Hair & Body Wash 150 ml · Trockenbürste · Geschenkbox.
-Größen: Es gibt jeweils nur die genannte Größe (Body Butter nur 180 g).
+Body Butter 180 g (in der Geschenkbox 100 g) · Babyöl 150 ml · Sugar Scrub Rose Vanilla 200 g · Tummy Stick 20 g · Mild Hair & Body Wash 150 ml · Trockenbürste · sowie 5 Geschenk- & Pflegesets (Geschenkbox, Self-Care Ritual Set, Babyparty Set, Mama Wellness Set, Baby Erste Pflege Set).
 
 ## Neue Produkte (geplant, noch nicht erhältlich)
 Lippenbalsam, Gesichtspflege für Mütter und Schwangere, Haarshampoo für Frauen und Männer – alle ohne Duft und ohne ätherische Öle. Kein Datum nennen.
@@ -32,7 +31,7 @@ Die Babyprodukte können direkt ab der Geburt verwendet werden. Sie eignen sich 
 - Trockenbürste: auch in der Schwangerschaft am Bauch, mit sanftem Druck.
 
 ## Allergene
-Keine Allergie- oder Nussaussagen machen. Auf Nachfrage die Inhaltsstoffe (INCI) nennen und bei Allergien eine Ärztin/einen Arzt empfehlen.
+Standardantwort (freigegeben von Silvia Ragucci): Babyöl, Tummy Stick, Mild Hair & Body Wash und Body Butter enthalten weder Parfum noch ätherische Öle und sind somit frei von Allergenen (Hinweis: Babyöl enthält Bio-Mandelöl / Schalenfrüchte). Sugar Scrub enthält ein wenig natürliches Parfum, jedoch keine deklarationspflichtigen Allergene. Bei akuten Allergien oder Hautreaktionen immer an Ärztin/Arzt verweisen.
 
 ## Haltbarkeit und Aufbewahrung
 Die Haltbarkeit gilt laut Mindesthaltbarkeitsdatum (MHD) auf der Packung, auch nach dem Öffnen. Vor Licht und Wärme geschützt aufbewahren.

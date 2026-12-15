@@ -24,4 +24,4 @@ AQUA, SODIUM COCO SULFATE, CAPRYLOYL/CAPROYL METHYL GLUCAMIDE, GLYCERIN, LAUROYL
 COSMOS NATURAL nach dem COSMOS-Standard, zertifiziert durch Ecocert Greenlife.
 
 ## Nicht sagen
-„tränenfrei“ (nicht bestätigt).
+„tränenfrei“ (nicht bestätigt), „rückfettend“ (redaktionell verboten seit 12.12.2026 – immer als „mildes Waschgel ohne Duftstoffe“ bzw. „gentle fragrance-free wash“ beschreiben).

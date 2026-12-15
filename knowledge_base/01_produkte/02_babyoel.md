@@ -10,7 +10,9 @@ Mildes Babyöl „Sweet Almond Coconut“ für sensible Haut, auf Basis von Sü�
 Ab der Geburt. Auch für Erwachsene, ältere Menschen und sehr sensible Haut.
 
 ## Anwendung
-Für die Reinigung des Windelbereichs und für eine sanfte Massage.
+Für die sanfte Pflege trockener Hautstellen im Windelbereich (nicht auf nässender, offener oder entzündeter Haut anwenden) sowie für eine sanfte Babymassage.
+Hinweis zum Baden: Nach heutiger Empfehlung kein Öl ins Badewasser geben – das Baby in klarem, warmem Wasser (36–37 °C, 5–10 Minuten, 1–2× pro Woche) baden und das YUKIES Babyöl erst **nach dem Baden** direkt auf die trockene oder leicht feuchte Haut auftragen.
+Weiterführende Journal-Artikel: https://yukies.at/blogs/news/windelpflege-mit-babyoel und https://yukies.at/blogs/news/babymassage-anleitung
 
 ## Schwangerschaft und Stillzeit
 Geeignet.

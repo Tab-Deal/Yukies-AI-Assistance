@@ -6,7 +6,7 @@
 Das Bestellen ist ganz einfach: Lege deine Yukies-Produkte in den Warenkorb, klicke auf „Zur Kasse“ und folge den Schritten für Lieferadresse und Zahlung. Nach der Bestellung bekommst du sofort eine Bestätigung per E-Mail.
 
 **Welche Zahlungsmethoden bietet ihr an?**
-PayPal, Kreditkarte (Visa, Mastercard), Klarna (Sofortzahlung) und Vorauszahlung per Überweisung. Alle Zahlungsarten sind Vorauszahlung: Die Ware wird versendet, sobald sie bezahlt ist. Kauf auf Rechnung und American Express gibt es nicht.
+Google Pay, Klarna, PayPal, Kredit- und Debitkarte (Visa, Mastercard) sowie Vorauszahlung per Überweisung. Alle Zahlungsarten sind Vorauszahlung: Die Ware wird versendet, sobald sie bezahlt ist. **Apple Pay ist derzeit nicht verfügbar** (auch Kauf auf Rechnung und American Express gibt es nicht).
 
 **Wann wird meine Bestellung verschickt?**
 Wenn die Ware vorrätig ist, innerhalb von 1–2 Werktagen nach Zahlungseingang. Dauert es länger, informieren wir dich. Nach dem Versand bekommst du eine Sendungsnummer per E-Mail.
@@ -30,6 +30,12 @@ Ein Pflegebalsam in Stiftform aus Bio-Kakaobutter für eine sanfte Bauchmassage,
 **Wie verwende ich die Trockenbürste?** → siehe 01_produkte/06_trockenbuerste.md
 
 **Wie verwende ich Babyöl, Mild Hair & Body Wash und Sugar Scrub?** → siehe jeweilige Produktdatei.
+
+**Soll ich Babyöl ins Badewasser geben?**
+Nach heutiger Pflegeempfehlung wird kein Öl ins Badewasser gegeben. Zum Baden reicht klares, warmes Wasser (36–37 °C, 5–10 Minuten, 1–2× pro Woche) – oder bei Bedarf sparsam das Mild Hair & Body Wash. Das YUKIES Babyöl wird erst nach dem Baden direkt auf die trockene oder noch leicht feuchte Haut aufgetragen.
+
+**Eignet sich Babyöl für die Windelpflege?**
+Ja, für die sanfte Pflege trockener Hautstellen rund um den Windelbereich – jedoch nicht bei nässender, offener oder entzündeter Haut. Mehr dazu im Journal: https://yukies.at/blogs/news/windelpflege-mit-babyoel
 
 ## Weitere Fragen
 

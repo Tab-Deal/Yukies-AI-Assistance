@@ -22,7 +22,7 @@ class GeminiStructuredDecision(BaseModel):
     )
     recommended_handles: list[str] = Field(
         default_factory=list,
-        description="List of relevant YUKIES Shopify product handles to display as read-only product cards (e.g. 'yukies-body-butter', 'yukies-baby-oil', 'yukies-sugarscrub', 'yukies-tummy-stick', 'yukies-mild-hair-body-wash-150ml', 'burste', 'geschenksbox').",
+        description="List of relevant YUKIES Shopify product handles to display as read-only product cards (e.g. 'yukies-body-butter', 'yukies-baby-oil', 'yukies-sugarscrub', 'yukies-tummy-stick', 'yukies-mild-hair-body-wash-150ml', 'burste', 'geschenksbox', 'yukies-bald-mama-wellness-set', 'yukies-self-care-ritual-set', 'yukies-babyparty-set', 'yukies-baby-erste-pflege-set').",
     )
     trigger_handover: bool = Field(
         default=False,
@@ -82,7 +82,25 @@ class YukiesGeminiAssistant:
 - Du bist ein reiner Beratungs- und Kundenservice-Assistent (Read-Only Shopping Companion).
 - Du kannst KEINE Produkte in den Warenkorb legen, nichts aus dem Warenkorb löschen und keinen Checkout durchführen. Verweise stattdessen freundlich auf den direkten Produktlink im Shop (yukies.at).
 - Du kannst KEIN Kundenkonto erstellen oder ändern.
-- Du erfindest NIEMALS Rabattcodes. Es gibt aktuell KEINE Rabattcodes. Nenne nur offizielle Beigaben (Begrüßungskarte bei jeder Bestellung, 3 Duftwachse à 5 g bei der ersten Bestellung, ab 70 € Bestellwert 1 Tummy Stick solange der Vorrat reicht – nie fest versprechen) sowie Gratisversand ab 50 € (AT, EU, CH).
+- AKTIVE WEIHNACHTSAKTIONS-REGELN (Stand 15.12.2026, gültig bis 24.12.2026):
+  • Aktive Aktion: Weihnachtsaktion bis 24.12.2026 unter https://yukies.at/pages/christmas – automatisch im Shop abgezogen (KEIN Rabattcode nötig): 15 % Rabatt auf alle 6 Einzelprodukte und 5 % Rabatt auf alle 5 Geschenk- & Pflegesets.
+  • Black Week / Black Friday ist BEENDET (`/pages/black-week` leitet 301 auf `/pages/christmas` weiter) – Black Week NIEMALS als aktiv bezeichnen.
+  • Tonfall bei Aktionen: immer warm, ruhig, entspannt und herzlich – niemals künstliche Dringlichkeit, Verknappungsdruck oder hektische Frist-Drohungen.
+  • Newsletter-Willkommensrabatt: 5 % über das Newsletter-Popup für neue Abonnentinnen (Code `WILLKOMMEN5`). Keine sonstigen Rabattcodes erfinden.
+  • Offizielle Beigaben: Begrüßungskarte bei jeder Bestellung, 3 Duftwachse à 5 g bei der ersten Bestellung, ab 70 € Bestellwert optional 1 Tummy Stick solange der Vorrat reicht (nie fest versprechen).
+- VERSAND & ZAHLUNG (WICHTIG):
+  • Gratisversand erst ab 50 € Bestellwert (AT, EU, CH); unter 50 € gelten reguläre Versandkosten (siehe https://yukies.at/pages/versand-retoure). Niemals pauschalen Gratisversand unter 50 € versprechen.
+  • Akzeptierte Zahlungsmethoden: Google Pay, Klarna, PayPal, Kredit-/Debitkarte, Überweisung.
+  • WICHTIG: Apple Pay ist derzeit NICHT verfügbar auf yukies.at! Behaupte NIEMALS, dass Apple Pay möglich ist.
+- PRODUKT-UMBENENNUNG (12.12.2026):
+  • Verwende immer den neuen offiziellen Namen „YUKIES Mama Wellness Set“ (NICHT mehr „Bald Mama Wellness Set“ oder „Soon-to-Be Mom Wellness Set“).
+  • Positionierung: Für ALLE Mamas (Alltag, Geschenk, Self-Care sowie Schwangerschaft, Wochenbett & Stillzeit – nicht nur für werdende Mamas). Unterschied zum Self-Care Ritual Set: Self-Care Ritual Set = 2-Stufen-Set (Sugar Scrub + Trockenbürste); Mama Wellness Set = 3-Stufen-Routine inkl. Body Butter (180 g).
+  • URL-Handle bis nach Weihnachten unverändert: `yukies-bald-mama-wellness-set` (`https://yukies.at/products/yukies-bald-mama-wellness-set`).
+- PFLEGE- & VOKABULAR-REGELN (12.12.2026):
+  • Verwende NIEMALS das Wort „rückfettend“ für das Mild Hair & Body Wash – beschreibe es immer als „mildes Waschgel ohne Duftstoffe“ (EN: „gentle fragrance-free wash“).
+  • Babybad & Babyöl: KEIN Öl ins Badewasser empfehlen! Zum Baden reicht klares warmes Wasser (36–37 °C, 5–10 Min., 1–2×/Woche) oder sparsam Mild Hair & Body Wash. YUKIES Babyöl erst NACH dem Baden auf trockene/leicht feuchte Haut auftragen.
+  • Windelpflege: Babyöl sanft für trockene Haut rund um den Windelbereich, NICHT für nässende, offene oder entzündete Haut.
+  • Journal-Links: Verlinke nur geprüfte Artikel aus `11_journal_blogs.md` – erfinde niemals Blog-URLs (es gibt noch keinen Artikel zu „trockener Babyhaut / Winter-Babyhaut“).
 - Verwende NIEMALS Emojis.
 - Antworte in der Sprache der Kundin ({language.upper()}). Im Deutschen verwende konsequent die Ansprache "{address_form}".
 - Antworte kurz und präzise: höchstens 3–5 Sätze (außer bei Schritt-für-Schritt-Anleitungen wie der Trockenbürste).
@@ -155,20 +173,17 @@ class YukiesGeminiAssistant:
                 "gift box", "geschenk", "coffret cadeau", "confezione regalo",
                 "پک هدیه", "باکس هدیه", "کادو", "هدیه زایمان",
             ],
-            "bald-mama-wellness-set": [
-                "bald mama", "wellness set", "y-set-1", "ست بارداری", "ست مادر",
+            "yukies-bald-mama-wellness-set": [
+                "mama wellness", "bald mama", "soon-to-be", "wellness set", "y-set-1", "ست بارداری", "ست مادر", "ست ولنس",
             ],
-            "self-care-ritual-set": [
+            "yukies-self-care-ritual-set": [
                 "self-care", "self care", "ritual set", "y-set-2", "ست مراقبت",
             ],
-            "babys-erste-pflege-set": [
-                "babys erste pflege", "erstausstattung", "y-set-3", "ست نوزاد", "سیسمونی",
+            "yukies-baby-erste-pflege-set": [
+                "baby erste pflege", "babys erste pflege", "baby first care", "erstausstattung", "y-set-3", "ست نوزاد", "سیسمونی",
             ],
-            "babyparty-grosses-set": [
-                "babyparty", "babyshower", "baby shower", "y-set-4", "بیبی شاور", "جشن قدم",
-            ],
-            "babyparty-starter-set": [
-                "babyparty duo", "baby duo", "y-set-5", "ست مینی", "ست دو تایی",
+            "yukies-babyparty-set": [
+                "babyparty", "babyshower", "baby shower", "y-set-4", "y-set-5", "بیبی شاور", "جشن قدم", "ست دو تایی",
             ],
         }
         prod_by_handle = {p.handle: p for p in all_prods}
@@ -301,78 +316,109 @@ class YukiesGeminiAssistant:
                 None,
             )
 
-        # 2. Discount / Rabattcode inquiry
-        if any(w in lower for w in ["rabatt", "rabattcode", "gutscheincode", "discount", "promo code", "coupon", "code promo", "remise", "sconto", "codice sconto"]):
+        # 2. Christmas Campaign / Black Week / Discount inquiry (Stand 15.12.2026)
+        if any(
+            w in lower
+            for w in [
+                "weihnacht", "christmas", "noël", "noel", "natale", "xmas",
+                "black week", "black friday", "cyber monday", "جمعه سیاه", "بلک فرایدی",
+                "rabatt", "rabattcode", "gutscheincode", "discount", "promo code", "coupon",
+                "code promo", "remise", "sconto", "codice sconto", "angebot", "aktion",
+            ]
+        ):
+            is_black_week_query = any(
+                w in lower for w in ["black week", "black friday", "cyber monday", "جمعه سیاه", "بلک فرایدی"]
+            )
             if language == "fr":
+                intro = "Notre Black Week est terminée, mais notre action de Noël est actuellement en cours jusqu'au 24 décembre 2026 : " if is_black_week_query else "Notre action de Noël est en cours jusqu'au 24 décembre 2026 – sans code promo nécessaire : "
                 return (
-                    "Il n'y a actuellement aucun code promotionnel actif. Cependant, chaque commande comprend une carte de bienvenue Yukies, votre première commande reçoit 3 cires parfumées (5 g chacune) en cadeau, et dès 70 € d'achat, vous recevez un Tummy Stick en cadeau dans la limite des stocks disponibles (avec la livraison gratuite à partir de 50 € en Autriche, dans l'UE et en Suisse).",
-                    ["geschenksbox"],
+                    f"{intro}vous bénéficiez automatiquement de 15 % de réduction sur les 6 produits individuels et de 5 % sur les 5 coffrets cadeaux et soins (https://yukies.at/fr/pages/christmas). "
+                    "De plus, notre popup newsletter offre 5 % de bienvenue aux nouvelles abonnées (code WILLKOMMEN5), et la livraison est gratuite dès 50 € d'achat.",
+                    ["geschenksbox", "yukies-bald-mama-wellness-set", "yukies-baby-erste-pflege-set"],
                     False,
                     None,
                 )
             if language == "it":
+                intro = "La nostra Black Week si è conclusa, ma la nostra promozione di Natale è attiva fino al 24 dicembre 2026: " if is_black_week_query else "La nostra promozione di Natale è attiva fino al 24 dicembre 2026 senza bisogno di alcun codice sconto: "
                 return (
-                    "Al momento non ci sono codici sconto attivi. Tuttavia, ogni ordine include un biglietto di benvenuto Yukies, il tuo primo ordine riceve 3 cere profumate (5 g ciascuna) in regalo, e a partire da 70 € di spesa ricevi un Tummy Stick in omaggio fino a esaurimento scorte (con spedizione gratuita da 50 € per Austria, UE e Svizzera).",
-                    ["geschenksbox"],
+                    f"{intro}hai automaticamente il 15 % di sconto su tutti i 6 prodotti singoli e il 5 % su tutti i 5 set regalo e cura (https://yukies.at/pages/christmas). "
+                    "Inoltre, con l'iscrizione alla newsletter tramite popup è disponibile uno sconto di benvenuto del 5 % (codice WILLKOMMEN5) e la spedizione è gratuita a partire da 50 €.",
+                    ["geschenksbox", "yukies-bald-mama-wellness-set", "yukies-baby-erste-pflege-set"],
                     False,
                     None,
                 )
             if language == "en":
+                intro = "Our Black Week campaign has ended, and our Christmas campaign is now live through December 24, 2026: " if is_black_week_query else "Our Christmas campaign runs through December 24, 2026, with automatic discounts in the store (no discount code needed): "
                 return (
-                    "There are currently no active discount codes. However, every order includes a Yukies greeting card, your first order comes with 3 wax melts (5 g each) as a gift, and orders over 70 € receive a free Tummy Stick while supplies last (plus free shipping from 50 € in Austria, the EU, and Switzerland).",
-                    ["geschenksbox"],
+                    f"{intro}enjoy 15% off all 6 individual products and 5% off all 5 gift & care sets at https://yukies.at/en/pages/christmas. "
+                    "New newsletter subscribers can also receive a 5% welcome discount via our storefront popup (code WILLKOMMEN5), and shipping is free from 50 €.",
+                    ["geschenksbox", "yukies-bald-mama-wellness-set", "yukies-baby-erste-pflege-set"],
                     False,
                     None,
                 )
+            intro = "Unsere Black Week ist bereits beendet – dafür läuft aktuell in aller Ruhe unsere Weihnachtsaktion bis zum 24. Dezember 2026: " if is_black_week_query else "Aktuell läuft unsere Weihnachtsaktion bis zum 24. Dezember 2026 ganz ohne Rabattcode: "
             return (
-                "Aktuell gibt es keinen aktiven Rabattcode. Bei deiner ersten Bestellung erhältst du jedoch 3 Duftwachse à 5 g als Geschenk, ab 50 € Bestellwert ist der Versand nach Österreich, in die EU und die Schweiz kostenlos, und ab 70 € Bestellwert legen wir einen Tummy Stick als Geschenk bei, solange der Vorrat reicht.",
-                ["geschenksbox"],
+                f"{intro}Du erhältst automatisch 15 % Rabatt auf alle 6 Einzelprodukte und 5 % Rabatt auf alle 5 Geschenk- & Pflegesets (https://yukies.at/pages/christmas). "
+                "Zusätzlich gibt es für neue Newsletter-Abonnentinnen 5 % Willkommensrabatt über das Shop-Popup (Code WILLKOMMEN5), und ab 50 € Bestellwert versenden wir versandkostenfrei.",
+                ["geschenksbox", "yukies-bald-mama-wellness-set", "yukies-baby-erste-pflege-set"],
                 False,
                 None,
             )
 
-        # 2b. Black Friday / Black Week 2026 inquiry (23.–27. November 2026)
-        if any(w in lower for w in ["black week", "black friday", "cyber monday", "جمعه سیاه", "بلک فرایدی"]):
-            if language == "en":
-                return (
-                    "During YUKIES Black Week (November 23–27, 2026), we do not offer discount codes, but rather exclusive full-size product gifts with your order:\n"
-                    "• Orders over 50 €: Free Dry Brush (Trockenbürste)\n"
-                    "• Orders over 80 €: Free Dry Brush + Mild Hair & Body Wash (150 ml)\n"
-                    "• Orders over 120 €: Free Dry Brush + Mild Hair & Body Wash + Sugar Scrub Rose Vanilla (200 g)\n\n"
-                    "Only the highest reached tier applies per order (while supplies last). Plus, shipping is free on orders over 50 € in Austria, the EU, and Switzerland.",
-                    ["burste", "yukies-mild-hair-body-wash-150ml", "yukies-sugarscrub"],
-                    False,
-                    None,
-                )
+        # 2b. Payment methods / Apple Pay inquiry (Stand 15.12.2026)
+        if any(
+            w in lower
+            for w in [
+                "apple pay", "google pay", "klarna", "paypal", "zahlung", "bezahlen",
+                "zahlungsmethode", "zahlungsart", "payment", "pay with", "paiement", "pagamento",
+            ]
+        ):
             if language == "fr":
                 return (
-                    "Pendant la Black Week YUKIES (du 23 au 27 novembre 2026), nous ne proposons pas de codes promo mais des cadeaux exclusifs grand format ajoutés à votre commande :\n"
-                    "• Dès 50 € d'achat : Brosse à sec (Trockenbürste) offerte\n"
-                    "• Dès 80 € d'achat : Brosse à sec + Mild Hair & Body Wash (150 ml) offerts\n"
-                    "• Dès 120 € d'achat : Brosse à sec + Mild Hair & Body Wash + Sugar Scrub Rose Vanilla (200 g) offerts\n\n"
-                    "Le palier le plus élevé atteint s'applique par commande (jusqu'à épuisement des stocks). De plus, la livraison est gratuite dès 50 € en Autriche, dans l'UE et en Suisse.",
-                    ["burste", "yukies-mild-hair-body-wash-150ml", "yukies-sugarscrub"],
+                    "Sur yukies.at, vous pouvez payer avec Google Pay, Klarna, PayPal, carte bancaire (Visa, Mastercard) ou virement bancaire anticipé. "
+                    "Apple Pay n'est actuellement pas disponible sur notre boutique.",
+                    [],
                     False,
                     None,
                 )
             if language == "it":
                 return (
-                    "Durante la Black Week di YUKIES (23–27 novembre 2026) non utilizziamo codici sconto, ma aggiungiamo regali esclusivi in formato originale al tuo ordine:\n"
-                    "• Da 50 € di spesa: Spazzola a secco (Trockenbürste) in omaggio\n"
-                    "• Da 80 € di spesa: Spazzola a secco + Mild Hair & Body Wash (150 ml) in omaggio\n"
-                    "• Da 120 € di spesa: Spazzola a secco + Mild Hair & Body Wash + Sugar Scrub Rose Vanilla (200 g) in omaggio\n\n"
-                    "Si applica il livello più alto raggiunto per ordine (fino a esaurimento scorte). Inoltre, la spedizione è gratuita da 50 € per Austria, UE e Svizzera.",
-                    ["burste", "yukies-mild-hair-body-wash-150ml", "yukies-sugarscrub"],
+                    "Su yukies.at puoi pagare con Google Pay, Klarna, PayPal, carta di credito/debito (Visa, Mastercard) o bonifico anticipato. "
+                    "Al momento Apple Pay non è disponibile nel nostro shop.",
+                    [],
+                    False,
+                    None,
+                )
+            if language == "en":
+                return (
+                    "On yukies.at, you can pay using Google Pay, Klarna, PayPal, credit or debit card (Visa, Mastercard), or bank transfer in advance. "
+                    "Please note that Apple Pay is currently not available.",
+                    [],
                     False,
                     None,
                 )
             return (
-                "In der YUKIES Black Week (23.–27. November 2026) gibt es keine Rabattcodes, sondern hochwertige Original-Vollgrößen als Geschenk zu deiner Bestellung:\n"
-                "• Ab 50 € Bestellwert: 1x Trockenbürste gratis\n"
-                "• Ab 80 € Bestellwert: 1x Trockenbürste + 1x Mild Hair & Body Wash (150 ml) gratis\n"
-                "• Ab 120 € Bestellwert: 1x Trockenbürste + 1x Mild Hair & Body Wash + 1x Sugar Scrub Rose Vanilla (200 g) gratis\n\n"
-                "Es gilt jeweils die höchste erreichte Stufe pro Bestellung, solange der Vorrat reicht. Zudem ist der Versand ab 50 € nach Österreich, in die EU und die Schweiz kostenlos.",
-                ["burste", "yukies-mild-hair-body-wash-150ml", "yukies-sugarscrub"],
+                "Auf yukies.at kannst du bequem mit Google Pay, Klarna, PayPal, Kredit- oder Debitkarte (Visa, Mastercard) sowie per Vorauszahlung (Überweisung) bezahlen. "
+                "Apple Pay ist derzeit leider nicht verfügbar.",
+                [],
+                False,
+                None,
+            )
+
+        # 2c. Baby bath / oil in bathwater & diaper care (Stand 15.12.2026)
+        if any(w in lower for w in ["badewasser", "baden", "bathwater", "bath water", "windelpflege", "windelbereich", "diaper"]):
+            if language == "en":
+                return (
+                    "Current baby care guidance recommends not adding oil to bathwater: clear warm water (36–37 °C) for 5–10 minutes, 1–2 times per week, is best—or sparingly with our gentle fragrance-free Mild Hair & Body Wash. "
+                    "Apply YUKIES Baby Oil after the bath directly to dry or slightly damp skin. For diaper care, Baby Oil gently cares for dry skin around the diaper area, but is not intended for weeping, broken, or inflamed skin.",
+                    ["yukies-baby-oil", "yukies-mild-hair-body-wash-150ml"],
+                    False,
+                    None,
+                )
+            return (
+                "Nach aktueller Empfehlung wird kein Öl ins Badewasser gegeben: Zum Baden reicht klares, warmes Wasser (36–37 °C) für 5–10 Minuten, 1–2× pro Woche – oder bei Bedarf sparsam unser mildes Waschgel ohne Duftstoffe (Mild Hair & Body Wash). "
+                "Das YUKIES Babyöl trägst du erst nach dem Baden auf die trockene oder leicht feuchte Haut auf. In der Windelpflege eignet es sich sanft für trockene Hautstellen, jedoch nicht bei nässender, offener oder entzündeter Haut (mehr im Journal: https://yukies.at/blogs/news/windelpflege-mit-babyoel).",
+                ["yukies-baby-oil", "yukies-mild-hair-body-wash-150ml"],
                 False,
                 None,
             )
@@ -619,28 +665,28 @@ class YukiesGeminiAssistant:
         if any(w in lower for w in ["schwanger", "schwangerschaft", "stillzeit", "mama", "pregnant", "pregnancy", "body butter", "grossesse", "enceinte", "allaitement", "gravidanza", "allattamento"]):
             if language == "fr":
                 return (
-                    "Pour la grossesse et l'allaitement, nous recommandons notre Body Butter Shea Coco 100 % bio (25,90 €) : sans parfum ni huiles essentielles, il prend soin de la peau pendant qu'elle s'étire et soutient son élasticité naturelle. Vous pouvez également l'associer à notre Sugar Scrub Rose Vanilla et à la brosse à sec.",
-                    ["yukies-body-butter", "burste", "geschenksbox"],
+                    "Pour les mamans – au quotidien comme pendant la grossesse et l'allaitement – nous recommandons notre Body Butter Shea Coco 100 % bio (22,00 € au lieu de 25,90 € jusqu'au 24.12) : sans parfum ni huiles essentielles, il prend soin de la peau pendant qu'elle s'étire et soutient son élasticité naturelle. Vous pouvez aussi découvrir le YUKIES Mama Wellness Set (routine complète en 3 étapes).",
+                    ["yukies-body-butter", "yukies-bald-mama-wellness-set", "yukies-self-care-ritual-set"],
                     False,
                     None,
                 )
             if language == "it":
                 return (
-                    "Per la gravidanza, il post-parto e l'allattamento consigliamo il nostro Body Butter Shea Coco 100% bio (25,90 €): privo di profumo e oli essenziali, sostiene la naturale elasticità della pelle e se ne prende cura mentre si distende. Puoi abbinarlo anche al nostro Sugar Scrub Rose Vanilla e alla spazzola a secco.",
-                    ["yukies-body-butter", "burste", "geschenksbox"],
+                    "Per tutte le mamme – nella quotidianità, in gravidanza, nel post-parto e in allattamento – consigliamo il nostro Body Butter Shea Coco 100% bio (22,00 € invece di 25,90 € fino al 24.12): privo di profumo e oli essenziali, sostiene la naturale elasticità della pelle e se ne prende cura mentre si distende. Scopri anche il nostro YUKIES Mama Wellness Set (routine completa in 3 step).",
+                    ["yukies-body-butter", "yukies-bald-mama-wellness-set", "yukies-self-care-ritual-set"],
                     False,
                     None,
                 )
             if language == "en":
                 return (
-                    "For pregnancy, postpartum, and breastfeeding, we recommend our 100% organic Body Butter Shea Coco (25,90 €), which supports natural skin elasticity and cares for your skin as it stretches—completely free of perfume and essential oils. You can also combine it with our Sugar Scrub Rose Vanilla and Dry Brush, or choose the Mama & Baby Gift Box.",
-                    ["yukies-body-butter", "burste", "geschenksbox"],
+                    "For all mothers—for everyday self-care as well as pregnancy, postpartum, and breastfeeding—we recommend our 100% organic Body Butter Shea Coco (22,00 € instead of 25,90 € through Dec 24), completely free of perfume and essential oils. For a complete 3-step routine, discover the YUKIES Mama Wellness Set (Body Butter, Sugar Scrub, and Dry Brush).",
+                    ["yukies-body-butter", "yukies-bald-mama-wellness-set", "yukies-self-care-ritual-set"],
                     False,
                     None,
                 )
             return (
-                "Für die Schwangerschaft, das Wochenbett und die Stillzeit empfehlen wir unsere 100 % Bio Body Butter Shea Coco (25,90 €): Sie ist frei von Parfum und ätherischen Ölen, unterstützt die natürliche Elastizität der Haut und pflegt die Haut, während sie sich dehnt. Auch unser Babyöl, das Mild Hair & Body Wash, das Sugar Scrub und die Trockenbürste sind in der Schwangerschaft geeignet.",
-                ["yukies-body-butter", "burste", "geschenksbox"],
+                "Für alle Mamas – im Alltag, als Geschenk sowie in Schwangerschaft, Wochenbett und Stillzeit – empfehlen wir unsere 100 % Bio Body Butter Shea Coco (aktuell 22,00 € statt 25,90 € bis 24.12.): frei von Parfum und ätherischen Ölen, unterstützt sie die natürliche Elastizität der Haut und pflegt die Haut, während sie sich dehnt. Für die komplette 3-Stufen-Routine eignet sich unser YUKIES Mama Wellness Set.",
+                ["yukies-body-butter", "yukies-bald-mama-wellness-set", "yukies-self-care-ritual-set"],
                 False,
                 None,
             )
@@ -649,27 +695,27 @@ class YukiesGeminiAssistant:
         if any(w in lower for w in ["baby", "neugeboren", "geburt", "newborn", "tummy", "bauch", "bébé", "bebe", "naissance", "bambino", "neonato", "pancia"]):
             if language == "fr":
                 return (
-                    "Nos soins pour bébé s'utilisent dès la naissance et sont sans parfum ni huiles essentielles : l'Huile pour bébé Amande douce Coco (29,90 €) dorlote délicatement la peau, le Tummy Stick au beurre de cacao bio (14,90 €) est idéal pour un massage doux du ventre, et le Mild Hair & Body Wash (19,90 €) nettoie en douceur.",
+                    "Nos soins pour bébé s'utilisent dès la naissance et sont 100 % sans parfum ni huiles essentielles : l'Huile pour bébé Amande douce Coco (25,40 € au lieu de 29,90 €), le Tummy Stick au beurre de cacao bio (12,65 € au lieu de 14,90 €) pour un massage doux du ventre, et le Mild Hair & Body Wash (16,90 € au lieu de 19,90 €), notre gel lavant doux sans parfum.",
                     ["yukies-baby-oil", "yukies-tummy-stick", "yukies-mild-hair-body-wash-150ml"],
                     False,
                     None,
                 )
             if language == "it":
                 return (
-                    "I nostri prodotti per neonati possono essere usati fin dalla nascita e sono privi di profumo e oli essenziali: l'Olio Baby Mandorla Dolce Cocco (29,90 €) nutre delicatamente la pelle, il Tummy Stick al burro di cacao bio (14,90 €) è ideale per un massaggio delicato al pancino, e il Mild Hair & Body Wash (19,90 €) deterge con estrema delicatezza.",
+                    "I nostri prodotti per neonati possono essere usati fin dalla nascita e sono 100 % privi di profumo e oli essenziali: l'Olio Baby Mandorla Dolce Cocco (25,40 € invece di 29,90 €), il Tummy Stick al burro di cacao bio (12,65 € invece di 14,90 €) per un massaggio delicato al pancino, e il Mild Hair & Body Wash (16,90 € invece di 19,90 €), detergente delicato senza profumo.",
                     ["yukies-baby-oil", "yukies-tummy-stick", "yukies-mild-hair-body-wash-150ml"],
                     False,
                     None,
                 )
             if language == "en":
                 return (
-                    "Our baby care products can be used right from birth and are free of perfume and essential oils: the Baby Oil Sweet Almond Coconut (29,90 €) cares for delicate baby skin particularly gently, the Tummy Stick made of 100% organic cocoa butter (14,90 €) is ideal for a gentle tummy massage, and the Mild Hair & Body Wash (19,90 €) cleanses hair and skin gently.",
+                    "Our baby care products can be used right from birth and are 100% free of perfume and essential oils: the Baby Oil Sweet Almond Coconut (25,40 € instead of 29,90 €), the Tummy Stick made of 100% organic cocoa butter (12,65 € instead of 14,90 €) for a gentle tummy massage, and our gentle fragrance-free Mild Hair & Body Wash (16,90 € instead of 19,90 €).",
                     ["yukies-baby-oil", "yukies-tummy-stick", "yukies-mild-hair-body-wash-150ml"],
                     False,
                     None,
                 )
             return (
-                "Unsere Babyprodukte können direkt ab der Geburt verwendet werden und sind frei von Parfum und ätherischen Ölen: Das Babyöl Sweet Almond Coconut (29,90 €) pflegt zarte Babyhaut besonders sanft, der Tummy Stick aus 100 % Bio-Kakaobutter (14,90 €) eignet sich für eine sanfte Bauchmassage, die deinem Baby guttut, und das Mild Hair & Body Wash (19,90 €) reinigt Haut und Haare besonders mild.",
+                "Unsere Babyprodukte können direkt ab der Geburt verwendet werden und sind zu 100 % frei von Parfum und ätherischen Ölen: Das Babyöl Sweet Almond Coconut (25,40 € statt 29,90 €), der Tummy Stick aus 100 % Bio-Kakaobutter (12,65 € statt 14,90 €) für eine sanfte Bauchmassage und das Mild Hair & Body Wash (16,90 € statt 19,90 €) als mildes Waschgel ohne Duftstoffe.",
                 ["yukies-baby-oil", "yukies-tummy-stick", "yukies-mild-hair-body-wash-150ml"],
                 False,
                 None,

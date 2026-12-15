@@ -10,8 +10,8 @@ Fertig verpackte Geschenkbox für Mama und Baby, mit Yukies-Karte.
 - Babyöl 150 ml
 - Sugar Scrub Rose Vanilla 200 g
 - Tummy Stick 20 g
-- Body Butter Shea Coco 180 g
+- Body Butter Shea Coco 100 g
 Artikelnummer: Y-Box-1
 
 ## Besonderheiten
-Günstiger als die Produkte einzeln (Beispiel 09.11.2026: einzeln 95,60 €, Box 86,90 €; immer die Live-Preise verwenden).
+Günstiger als die Produkte einzeln (regulär 86,90 €, Weihnachtsaktion bis 24.12.2026: 82,50 € mit -5 % automatisch im Shop; immer die Live-Preise verwenden).

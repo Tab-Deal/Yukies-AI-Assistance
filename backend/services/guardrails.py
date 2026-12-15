@@ -136,6 +136,41 @@ FORBIDDEN_CLAIM_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
         "mild und ohne Duftstoffe",
     ),
     (
+        re.compile(r"rückfettende[srn]?\s+(waschgel|wasch-gel|reinigung)", re.IGNORECASE),
+        "mildes Waschgel ohne Duftstoffe",
+    ),
+    (
+        re.compile(r"\brückfettend(e|er|es|en)?\b", re.IGNORECASE),
+        "mild und ohne Duftstoffe",
+    ),
+    (
+        re.compile(r"100\s*%\s*allergiefrei", re.IGNORECASE),
+        "frei von Parfum und ätherischen Ölen",
+    ),
+    (
+        re.compile(r"schützt\s+vor\s+Krankheiten", re.IGNORECASE),
+        "pflegt zarte Haut besonders sanft",
+    ),
+    (
+        re.compile(r"Blähungen\s+heilen", re.IGNORECASE),
+        "eine sanfte Bauchmassage unterstützen",
+    ),
+    (
+        re.compile(
+            r"(?<!keine\s)(?<!nicht\s)\b(entzündungshemmend|antibakteriell|therapeutisch)(e|er|es|en)?\b",
+            re.IGNORECASE,
+        ),
+        "sanft pflegend",
+    ),
+    (
+        re.compile(r"\bBald\s+Mama\s+Wellness\s+Set\b", re.IGNORECASE),
+        "YUKIES Mama Wellness Set",
+    ),
+    (
+        re.compile(r"\bSoon-to-Be\s+Mom\s+Wellness\s+Set\b", re.IGNORECASE),
+        "YUKIES Mama Wellness Set",
+    ),
+    (
         re.compile(r"\bNeurodermitis\b", re.IGNORECASE),
         "Hauterkrankungen (bitte Ärztin oder Arzt konsultieren)",
     ),
